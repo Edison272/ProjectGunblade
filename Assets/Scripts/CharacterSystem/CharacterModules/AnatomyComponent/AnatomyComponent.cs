@@ -82,7 +82,8 @@ public class AnatomyComponent
 
     public void IdlePosition()
     {
-        SetAimStyle(true);
+        // Aim style is owned by the inventory. Forcing akimbo here would
+        // override the single-hand style required by two-handed weapons.
         // initialize default look position
         AimDir = SingleWeaponRestPosition;
         Look(entity_rb.position + AimDir);

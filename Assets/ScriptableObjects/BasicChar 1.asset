@@ -38,11 +38,22 @@ MonoBehaviour:
   detection_mask:
     serializedVersion: 2
     m_Bits: 0
-  HoldingCapacity: 8
-  TotalItemSlots: 2
-  inventory:
-  - {fileID: 11400000, guid: 49e443c231a7a864b81dae0ea15ea708, type: 2}
-  inventory_slots:
-  - <MainSlot>k__BackingField: 0
-    <AltSlot>k__BackingField: -1
+  InventoryGroups:
+  - group: 0
+    capacity: 3
+    allowedCategories: 7
+    startingItems:
+    - {fileID: 11400000, guid: 49e443c231a7a864b81dae0ea15ea708, type: 2}
+  - group: 1
+    capacity: 2
+    allowedCategories: 12
+    startingItems: []
+  - group: 2
+    capacity: 1
+    allowedCategories: 16
+    startingItems: []
+  - group: 3
+    capacity: 1
+    allowedCategories: 16
+    startingItems: []
   DetectionRange: 0

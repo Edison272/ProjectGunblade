@@ -16,6 +16,8 @@ MonoBehaviour:
   <EquipTime>k__BackingField: 1
   <UnequipTime>k__BackingField: 1
   <ResetTime>k__BackingField: 1
+  <Category>k__BackingField: 1
+  <TwoHanded>k__BackingField: 0
   <ItemOutputs>k__BackingField:
   - rid: 6178397756706783337
   AttackObjectController:

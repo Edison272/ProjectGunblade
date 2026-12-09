@@ -48,7 +48,7 @@
                     "id": "852140f2-7766-474d-8707-702459ba45f3",
                     "expectedControlType": "",
                     "processors": "",
-                    "interactions": "Hold",
+                    "interactions": "",
                     "initialStateCheck": false
                 },
                 {
@@ -79,7 +79,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Previous",
+                    "name": "CycleMain",
                     "type": "Button",
                     "id": "2776c80d-3c14-4091-8c56-d04ced07a2b0",
                     "expectedControlType": "",
@@ -88,7 +88,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Next",
+                    "name": "CycleAlt",
                     "type": "Button",
                     "id": "b7230bb6-fc9b-4f52-8b25-f5e19cb2c2ba",
                     "expectedControlType": "",
@@ -118,6 +118,51 @@
                     "name": "ToggleCommandMode",
                     "type": "Button",
                     "id": "a1dfef96-aed4-4a89-ab59-a5787273fdd2",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "CycleEquip1",
+                    "type": "Button",
+                    "id": "e9b86174-0148-49d6-af6a-db6f3b12f88a",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "CycleEquip2",
+                    "type": "Button",
+                    "id": "602bd23b-a5b2-40ff-b0c0-99f93bd68ff5",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "InventoryHold",
+                    "type": "Button",
+                    "id": "81441dff-0bc9-499a-85f5-4991ff5e2f12",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "Hold(duration=0.2)",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ActivateEquip1",
+                    "type": "Button",
+                    "id": "0cd123a6-753a-4421-8c4f-f9e3ed0abd4c",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ActivateEquip2",
+                    "type": "Button",
+                    "id": "af7638a5-62b0-4640-930a-856d876190fd",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -429,7 +474,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
-                    "action": "Next",
+                    "action": "CycleAlt",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -440,7 +485,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
-                    "action": "Next",
+                    "action": "CycleAlt",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -528,7 +573,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
-                    "action": "Previous",
+                    "action": "CycleMain",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -539,14 +584,14 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
-                    "action": "Previous",
+                    "action": "CycleMain",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
                     "id": "1c04ea5f-b012-41d1-a6f7-02e963b52893",
-                    "path": "<Keyboard>/e",
+                    "path": "<Keyboard>/f",
                     "interactions": "Tap",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -615,7 +660,7 @@
                     "path": "<Mouse>/scroll",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": "Keyboard&Mouse",
                     "action": "Scroll",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -628,6 +673,61 @@
                     "processors": "",
                     "groups": "",
                     "action": "ToggleCommandMode",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7d20cfcd-df7a-4091-9b00-9b11daf2325a",
+                    "path": "<Keyboard>/3",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "CycleEquip1",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "9d494b60-d28e-4d04-aa6f-d2699b80eae9",
+                    "path": "<Keyboard>/4",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "CycleEquip2",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ef7204b2-4064-4272-a2f4-5d7a45a98bf7",
+                    "path": "<Keyboard>/e",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "InventoryHold",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "279c1924-1cd7-40a2-9008-98410cad79ad",
+                    "path": "<Keyboard>/z",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "ActivateEquip1",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a700b025-60e9-47d4-b115-d4d416866c1b",
+                    "path": "<Keyboard>/x",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "ActivateEquip2",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

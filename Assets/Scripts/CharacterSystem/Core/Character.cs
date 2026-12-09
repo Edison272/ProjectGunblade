@@ -7,7 +7,6 @@ using Random = UnityEngine.Random;
 using GameAI.Factions;
 using Unity.Mathematics;
 using AttackSystem;
-public enum CharacterBodyPart {None = -1, Hitbox, TrueFront, TrueBack, Front, Back, SpriteBody, MainHand, AltHand, Head, FrontParticles, BackParticles};
 public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
 {
     [SerializeField] private CharacterSO base_data;
@@ -91,6 +90,13 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
                 (CharacterEvent.Interact, typeof(Action)), 
                 (UsableEvent.ResetStart, typeof(Action)), 
 
+                (CharacterEvent.CycleMain, typeof(Action)),
+                (CharacterEvent.CycleAlt, typeof(Action)),
+                (CharacterEvent.CycleEquip1, typeof(Action)),
+                (CharacterEvent.CycleEquip2, typeof(Action)),
+                (CharacterEvent.Equipment1Activate, typeof(Action)),
+                (CharacterEvent.Equipment2Activate, typeof(Action)),
+
                 (CharacterEvent.DamageTaken, typeof(Action<int>)), 
             }
         );
@@ -120,7 +126,7 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
     // make sure the operator LOOKS ready
     public void GetReady()
     {        
-        Inventory.SwitchItem(0);
+        Inventory.RefreshEquipState();
         Anatomy.IdlePosition();
         TargetAimPos = Position;
         AimPosition = Position;
@@ -164,6 +170,13 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
             controllerRelay.DisconnectEvent(CharacterEvent.LookPos, (Action<Vector2>)Aim);
             controllerRelay.DisconnectEvent(CharacterEvent.Interact, (Action)Interact);
             controllerRelay.DisconnectEvent(UsableEvent.ResetStart, (Action)ResetActiveSlot);
+
+            controllerRelay.DisconnectEvent(CharacterEvent.CycleMain, (Action)CycleMain);
+            controllerRelay.DisconnectEvent(CharacterEvent.CycleAlt, (Action)CycleAlt);
+            controllerRelay.DisconnectEvent(CharacterEvent.CycleEquip1, (Action)CycleEquipment1);
+            controllerRelay.DisconnectEvent(CharacterEvent.CycleEquip2, (Action)CycleEquipment2);
+            controllerRelay.DisconnectEvent(CharacterEvent.Equipment1Activate, (Action)ActivateEquipment1);
+            controllerRelay.DisconnectEvent(CharacterEvent.Equipment2Activate, (Action)ActivateEquipment2);
         }
         // subscribe to old user events
         controllerRelay = inputRelay;
@@ -179,6 +192,13 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
             controllerRelay.ConnectEvent(CharacterEvent.LookPos, (Action<Vector2>)Aim);
             controllerRelay.ConnectEvent(CharacterEvent.Interact, Interact);
             controllerRelay.ConnectEvent(UsableEvent.ResetStart, ResetActiveSlot);
+
+            controllerRelay.ConnectEvent(CharacterEvent.CycleMain, CycleMain);
+            controllerRelay.ConnectEvent(CharacterEvent.CycleAlt, CycleAlt);
+            controllerRelay.ConnectEvent(CharacterEvent.CycleEquip1, CycleEquipment1);
+            controllerRelay.ConnectEvent(CharacterEvent.CycleEquip2, CycleEquipment2);
+            controllerRelay.ConnectEvent(CharacterEvent.Equipment1Activate, ActivateEquipment1);
+            controllerRelay.ConnectEvent(CharacterEvent.Equipment2Activate, ActivateEquipment2);
         }
     }
 
@@ -306,13 +326,22 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
         MainInputActive = false;
         }
     public void AltStart() {
+        // A two-handed main weapon can be used with either mouse button.
+        if (IsMainTwoHanded()) {MainStart(); return;}
         characterRelay.Invoke(CharacterEvent.AltStart);  
         AltInputActive = true;
         }
     public void AltEnd() {
+        if (IsMainTwoHanded()) {MainEnd(); return;}
         characterRelay.Invoke(CharacterEvent.AltEnd);  
         AltInputActive = false;
         }
+
+    private bool IsMainTwoHanded()
+    {
+        Item main = Inventory?.GetSelected(InventoryGroup.MainHand);
+        return main != null && main.ItemBaseData != null && main.ItemBaseData.TwoHanded;
+    }
     #endregion
 
     #region Inventory
@@ -329,14 +358,19 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
         {
             nearbyInteractable.Interact(this);
         }
-        else
-        {
-            Inventory.SwitchItem(-1); 
-        }
     }
 
+    #region Inventory Inputs
+    public void CycleMain() => Inventory.CycleGroup(InventoryGroup.MainHand);
+    public void CycleAlt() => Inventory.CycleGroup(InventoryGroup.AltHand);
+    public void CycleEquipment1() => Inventory.CycleGroup(InventoryGroup.Equipment1);
+    public void CycleEquipment2() => Inventory.CycleGroup(InventoryGroup.Equipment2);
+    public void ActivateEquipment1() => Inventory.ActivateEquipment(InventoryGroup.Equipment1);
+    public void ActivateEquipment2() => Inventory.ActivateEquipment(InventoryGroup.Equipment2);
+    #endregion
+
     // returns false of the item could not be added to the inventory
-    public Item PickupItem(Item newItem, bool setAsAlt = false) {return Inventory.PickupItem(newItem, setAsAlt);}
+    public Item PickupItem(Item newItem, InventoryGroup? preferredGroup = null) {return Inventory.PickupItem(newItem, preferredGroup);}
 
     public IInteractable FindInteractables()
     {

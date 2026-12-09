@@ -12,7 +12,6 @@ using Random = UnityEngine.Random;
 public class ShieldOutput : ItemOutput
 {
     public int ShieldDurability;
-    private InputEventSelector OutputEvent {get; set;} // reads stack inputs to get an output when called
 
     public ShieldOutput()
     {
@@ -31,7 +30,13 @@ public class ShieldOutput : ItemOutput
     {
         base.SetInputRelay(inputRelay);
         inputRelay.ConnectEvent(OutputEvent.InputEvent, InputEffect);
+        inputRelay.ConnectEvent(GlobalEvent.Update, SetShieldDirection);
         return this;
+    }
+
+    public virtual void SetShieldDirection()
+    {
+        
     }
 
     public override bool NeedsReset()

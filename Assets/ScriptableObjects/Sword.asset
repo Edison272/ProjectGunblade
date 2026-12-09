@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Sword
   m_EditorClassIdentifier: Assembly-CSharp::ItemSO
   item_prefab: {fileID: 3117911291600889211, guid: f702719fb9f724e488337331542e64cc, type: 3}
+  <Category>k__BackingField: 2
+  <TwoHanded>k__BackingField: 0
   <EquipTime>k__BackingField: 1
   <UnequipTime>k__BackingField: 1
   <ResetTime>k__BackingField: 1
@@ -29,7 +31,7 @@ MonoBehaviour:
   - rid: 267928573218914422
   dynamic_aim: 1
   rotation_scale: 0.9997
-  ui_image: {fileID: -266484137676524057, guid: 9db3aee8d2f6bcf458c5edfdf87fdb22, type: 3}
+  ui_image: {fileID: 21300000, guid: cf3a9da618f2c854ea5de1afc7f9d98a, type: 3}
   references:
     version: 2
     RefIds:

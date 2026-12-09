@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -11,7 +11,6 @@ public class ItemUIController : MonoBehaviour
     public Image item_sprite;
     public TMP_Text item_counter;
     public RectTransform reset_bar;
-
 
     [Header("UI StatUI")]
     public float StatBarHeight = 10;
@@ -27,9 +26,16 @@ public class ItemUIController : MonoBehaviour
 
     [Header("Character")]
     public Character active_character = null;
-    private InventorySlot _inventorySlot = null;
     private Item _selectedItem;
 
+    [Header("Inventory Cross")]
+    public InventoryCrossUI inventoryCross;
+
+    private void Awake()
+    {
+        if (inventoryCross == null)
+            inventoryCross = InventoryCrossUI.GetOrCreate();
+    }
 
     // [Header("Gun UI")]
 
@@ -38,22 +44,37 @@ public class ItemUIController : MonoBehaviour
     public void SetActiveCharacter(Character active_character)
     {
         this.active_character = active_character;
+        if (inventoryCross == null)
+            inventoryCross = InventoryCrossUI.GetOrCreate();
+        if (inventoryCross)
+            inventoryCross.active_character = active_character;
+    }
+
+    public void SetInventoryOpen(bool isOpen)
+    {
+        if (inventoryCross == null)
+            inventoryCross = InventoryCrossUI.GetOrCreate();
+        if (inventoryCross)
+            inventoryCross.SetInventoryOpen(isOpen);
     }
 
     void Update()
     {
         if (active_character)
         {
-            
+            if (inventoryCross && inventoryCross.active_character != active_character)
+                inventoryCross.active_character = active_character;
+
             Reticle.position = active_character.TargetAimPos;
             
             DrawRecoilCircle(MainReticle, active_character.TargetAimPos, 0.1f, 20);
             DrawRecoilCircle(OffsetReticle, active_character.AimPosition + active_character.OffsetVec, 0.2f, 100);
             
-            // // change how ui looks when weapons are switched
-            if (_inventorySlot != active_character.Inventory.CurrentSlot)
+            // change how ui looks when the main-hand item changes
+            Item mainItem = active_character.Inventory.GetSelected(InventoryGroup.MainHand);
+            if (_selectedItem != mainItem)
             {
-                _inventorySlot = active_character.Inventory.CurrentSlot;
+                _selectedItem = mainItem;
                 SetUI();
             }
             // routine ui update
@@ -66,20 +87,25 @@ public class ItemUIController : MonoBehaviour
 
     private void SetUI()
     {
-        _selectedItem = active_character.Inventory.GetCurrentSlotItem();
-        if (_selectedItem.ItemBaseData.ui_image)
+        if (_selectedItem == null || _selectedItem.ItemBaseData == null)
         {
-            item_sprite.sprite = _selectedItem.ItemBaseData.ui_image;
+            if (item_sprite) item_sprite.enabled = false;
+            ClearStatBars();
+            return;
         }
 
-        // deactivate any active stat bars
-        for (int i = ActiveStatBars.Count-1; i >= 0; i--)
+        if (item_sprite)
         {
-            (GameObject, StackCounterUI) bar = ActiveStatBars[i];
-            bar.Item2.gameObject.SetActive(false);
-            _unusedStatBars[bar.Item1].Enqueue(bar.Item2);
-            ActiveStatBars.RemoveAt(i);
+            item_sprite.enabled = true;
+            if (_selectedItem.ItemBaseData.ui_image)
+                item_sprite.sprite = _selectedItem.ItemBaseData.ui_image;
         }
+
+        ClearStatBars();
+
+        if (_selectedItem.stackCounters == null)
+            return;
+
         for(int i = 0; i < _selectedItem.stackCounters.Length; i++)
         {
             if (!_selectedItem.stackCounters[i].HasUI)
@@ -108,19 +134,19 @@ public class ItemUIController : MonoBehaviour
             PlaceStatBar(_selectedItem.stackCounters[i],newUI);
         }
         UIBarGroup.sizeDelta = new Vector2(UIBarGroup.sizeDelta.x, ActiveStatBars.Count * (StatBarHeight + StatBarSpacing));
+    }
 
-        // switch (active_character.main_item.func_module)
-        // {
-        //     case Gun:
-        //         UpdateUIType = UpdateGunUI;
-        //         break;
-        //     case Melee:
-        //         break;
-        //     case Shield:
-        //         break;
-        //     case Conduit:
-        //         break;
-        // }
+    private void ClearStatBars()
+    {
+        for (int i = ActiveStatBars.Count-1; i >= 0; i--)
+        {
+            (GameObject, StackCounterUI) bar = ActiveStatBars[i];
+            bar.Item2.gameObject.SetActive(false);
+            if (!_unusedStatBars.ContainsKey(bar.Item1))
+                _unusedStatBars[bar.Item1] = new Queue<StackCounterUI>();
+            _unusedStatBars[bar.Item1].Enqueue(bar.Item2);
+            ActiveStatBars.RemoveAt(i);
+        }
     }
 
     // used by SetUI to place a StatBar in the proper area

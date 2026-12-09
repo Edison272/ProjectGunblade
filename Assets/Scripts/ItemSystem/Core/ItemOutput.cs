@@ -54,6 +54,9 @@ public abstract class ItemOutput
     #endregion
     public float CheckStackCounters()
     {
+        if (stackCounterRefs.Length == 0)
+            return -1;
+        
         float stack_index = 1;
         foreach(int stack_ref in stackCounterRefs)
         {

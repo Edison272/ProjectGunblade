@@ -20,6 +20,9 @@ public class Item : MonoBehaviour
     public Character user;
     public Func<TargetDataRequest, TargetData> GetTargetData;
 
+    [field: Header("Inventory")]
+    [field: SerializeField] public InventoryGroup Group {get; private set;} = InventoryGroup.MainHand;
+
     [SerializeReference] private ItemOutput[] _itemOutputs = new ItemOutput[] {}; // determines the attacks available in this item
     [field: SerializeReference] public StackCounter[] stackCounters {get; private set;}
 
@@ -28,6 +31,7 @@ public class Item : MonoBehaviour
     [field: Header("Aiming")]
     public float _rotScale = 1f; // 0 for no rotation, 1 for instantaneous rotation
     Quaternion curr_rot; // save the current quaternion rotation
+    private Vector2 _trueAimDir; // gets the aim direction from the user to the target
     public Vector2 aim_pos {get; private set;} // where the item is supposed to be aimed towards;
     public Vector2 targetPos; // where the item is actually aimed towards (based on _rotScale)
     bool freeze_aiming = false;     // stop this thing from aiming and updating target position
@@ -88,7 +92,8 @@ public class Item : MonoBehaviour
     #region Intializer
     void Awake()
     {
-        vfx_sorting.enabled = true;
+        if (vfx_sorting)
+            vfx_sorting.enabled = true;
 
         if (!itemTip)
             itemTip = this.transform;
@@ -131,6 +136,9 @@ public class Item : MonoBehaviour
         this.aim_pos = new Vector2(aim_pos.x, aim_pos.y + user_y_offset);
         AimVFX();
         Vector2 aim_dir = aim_pos - (Vector2)transform.position;
+        _trueAimDir = aim_pos - user.Position;
+        animator.SetFloat("AimX", _trueAimDir.x);
+        animator.SetFloat("AimY", _trueAimDir.y);
         // the ACTUAL aiming aspect (get target position from aim_dir)
         Quaternion aim_rot = Quaternion.LookRotation(Vector3.forward, aim_dir) * ROTATION_OFFSET;
         curr_rot = Quaternion.Lerp(curr_rot, aim_rot, _rotScale);
@@ -140,7 +148,7 @@ public class Item : MonoBehaviour
     {
         if (!rotatorObject)
             return;
-        if((rotatorObject.transform.localScale.y >= 0) != (targetPos.x >= transform.position.x)) {
+        if(Mathf.Sign(rotatorObject.transform.localScale.x) != Mathf.Sign(_trueAimDir.x)) {
             Vector3 new_vec = rotatorObject.transform.localScale;
             new_vec.x *= -1;
             rotatorObject.transform.localScale = new_vec;
@@ -153,7 +161,7 @@ public class Item : MonoBehaviour
         // set the item's rotation towards the target direction
         rotatorObject.transform.rotation = curr_rot;
         // make sure item scale is correct
-        if((rotatorObject.transform.localScale.y >= 0) != (targetPos.x >= transform.position.x)) {
+        if(Mathf.Sign(rotatorObject.transform.localScale.y) != Mathf.Sign(_trueAimDir.x)) {
             Vector3 new_vec = rotatorObject.transform.localScale;
             new_vec.y *= -1;
             rotatorObject.transform.localScale = new_vec;
@@ -163,7 +171,7 @@ public class Item : MonoBehaviour
 
     #endregion
     #region Item Setup
-    // Setup immutable item data when this object is made
+    // Setup immutable item data when this object is first made
     public void Setup(ItemSO baseData)
     {            
         // already setup; do not continue
@@ -174,7 +182,9 @@ public class Item : MonoBehaviour
         // setup input relay stuff here
         ItemInputRelay = new InputEventRelay(
             new (Enum, Type)[] {
+                (GlobalEvent.Update, typeof(Action)),
                 (UsableEvent.Used, typeof(Action)),
+                (UsableEvent.Activate, typeof(Action)),
                 (UsableEvent.ResetStart, typeof(Action)), 
                 (UsableEvent.ResetEnd, typeof(Action)), 
                 (UsableEvent.EffectTriggered, typeof(Action)),
@@ -202,12 +212,21 @@ public class Item : MonoBehaviour
 
         }
 
+        // set aiming type
+        AimVFX = baseData.dynamic_aim ? DynamicAim : StaticAim;
+        _rotScale = baseData.rotation_scale;
+
         // find which stack counters use what inputs, update relay
         foreach(ItemOutput output in _itemOutputs)
         {
             ItemInputRelay.AddEvent(output.OutputEvent.GetInputEvent(), typeof(Action));
             output.SetInputRelay(ItemInputRelay);
         }
+
+        // Equipment items have no hand inputs, so the dedicated activate key drives
+        // their primary output directly.
+        if (_itemOutputs.Length > 0 && _itemOutputs[0] != null)
+            ItemInputRelay.ConnectEvent(UsableEvent.Activate, (Action)_itemOutputs[0].InputEffect);
         List<Enum> active_inputs = new List<Enum>();
         foreach(StackCounter counter in stackCounters)
         {
@@ -223,10 +242,6 @@ public class Item : MonoBehaviour
         ItemInputRelay.ConnectEvent(UsableEvent.ResetStart, ResetItem);
         ItemInputRelay.ConnectEvent(CharacterEvent.LookPos, (Action<Vector2>)Aim);
         ItemInputRelay.IsActive = false;
-
-        // set aiming type
-        AimVFX = baseData.dynamic_aim ? DynamicAim : StaticAim;
-        _rotScale = baseData.rotation_scale;
     }
     #endregion
 
@@ -254,21 +269,49 @@ public class Item : MonoBehaviour
     private void SetItemInputRelay(bool isActive)
     {
         IsInputsActive = isActive;
-        ItemInputRelay.SetEventActive(UsableEvent.ResetStart,isActive);
-        ItemInputRelay.SetEventActive(UsableEvent.ResetEnd,isActive);
+        SetEventActiveSafe(UsableEvent.ResetStart, isActive);
+        SetEventActiveSafe(UsableEvent.ResetEnd, isActive);
+        SetEventActiveSafe(UsableEvent.Activate, isActive);
+        ApplyHandInputs(isActive);
+    }
 
-        ItemInputRelay.SetEventActive(CharacterEvent.MainStart,isActive);
-        ItemInputRelay.SetEventActive(CharacterEvent.MainUpdate,isActive);
-        ItemInputRelay.SetEventActive(CharacterEvent.MainEnd,isActive);
-        ItemInputRelay.SetEventActive(CharacterEvent.AltStart,isActive);
-        ItemInputRelay.SetEventActive(CharacterEvent.AltUpdate,isActive);
-        ItemInputRelay.SetEventActive(CharacterEvent.AltEnd,isActive);
+    private void SetEventActiveSafe(Enum inputType, bool isActive)
+    {
+        if (ItemInputRelay != null && ItemInputRelay.GetSlot(inputType) != null)
+            ItemInputRelay.SetEventActive(inputType, isActive);
+    }
+
+    /// Hand events stay active whenever the item is equipped. Whether a given
+    /// button can trigger the item is decided purely by which events the item
+    /// subscribes to — there is no main/alt mask anymore.
+    private void ApplyHandInputs(bool isActive)
+    {
+        SetEventActiveSafe(CharacterEvent.MainStart, isActive);
+        SetEventActiveSafe(CharacterEvent.MainUpdate, isActive);
+        SetEventActiveSafe(CharacterEvent.MainEnd, isActive);
+        SetEventActiveSafe(CharacterEvent.AltStart, isActive);
+        SetEventActiveSafe(CharacterEvent.AltUpdate, isActive);
+        SetEventActiveSafe(CharacterEvent.AltEnd, isActive);
+    }
+
+    /// <summary>Fire the item's Activate event (used by equipment abilities).</summary>
+    public void Activate()
+    {
+        if (ItemInputRelay == null || !IsInputsActive)
+            return;
+
+        ItemInputRelay.Invoke(UsableEvent.Activate);
     }
     // Methods called by animator to actually equip the item and make it usuable
 
     #endregion
 
     #region Set/Unset Item User
+    public void SetInventoryGroup(InventoryGroup group)
+    {
+        Group = group;
+    }
+
     // adjust item everytime theres a new user
     public void NewUser(InputEventRelay NewInputRelay, Character new_char_user)
     {
@@ -278,7 +321,8 @@ public class Item : MonoBehaviour
     }
     public void NewUser(InputEventRelay NewInputRelay, Func<TargetDataRequest, TargetData> GetTargetFunc)
     {
-        vfx_sorting.enabled = false;
+        if (vfx_sorting)
+            vfx_sorting.enabled = false;
         GetTargetData = GetTargetFunc;
     
         SetInputRelay(NewInputRelay);

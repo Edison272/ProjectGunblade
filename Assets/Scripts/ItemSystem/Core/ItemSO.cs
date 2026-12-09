@@ -12,6 +12,11 @@ using UnityEngine;
 public class ItemSO : ScriptableObject
 {
     [SerializeField] private GameObject item_prefab;
+    [field: Header("Classification")]
+    [field: SerializeField] public ItemCategory Category {get; private set;} = ItemCategory.None;
+    [field: SerializeField, Tooltip("Two-handed items can only be Primary or Support weapons. A two-handed main-hand item blocks the alt hand.")]
+    public bool TwoHanded {get; private set;} = false;
+
     [field: Header("Equipping")]
     [field: SerializeField] public float EquipTime {get; private set;} = 0.5f;
     [field: SerializeField] public float UnequipTime {get; private set;} = 0.5f;
@@ -62,6 +67,11 @@ public class ItemSO : ScriptableObject
 
     public void OnValidate()
     {
+        if (TwoHanded && (Category & (ItemCategory.Primary | ItemCategory.Support)) == 0)
+        {
+            Debug.LogWarning($"Item '{name}': TwoHanded is only valid for Primary or Support weapons.", this);
+        }
+
         for(int i = 0; i < ItemOutputs.Length; i++)
         {
             ItemOutput itemOutput = ItemOutputs[i];

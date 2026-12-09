@@ -24,6 +24,17 @@ public class PlayerController : MonoBehaviour
     private InputAction _inputInteract;
     private InputAction _inputScroll;
     private InputAction _inputCommanding;
+    private InputAction _inputCycleMain;
+    private InputAction _inputCycleAlt;
+    private InputAction _inputCycleEquip1;
+    private InputAction _inputCycleEquip2;
+    private InputAction _inputInventoryHold;
+    private InputAction _inputActivateEquip1;
+    private InputAction _inputActivateEquip2;
+
+    // Inventory cross state
+    private bool _inventoryOpen;
+    private ItemUIController _itemUIController;
 
     // Input Relay!
     public InputEventRelay CharacterInputRelay;
@@ -63,6 +74,13 @@ public class PlayerController : MonoBehaviour
         _inputInteract = _playerInput.actions["Interact"];
         _inputScroll = _playerInput.actions["Scroll"];
         _inputCommanding = _playerInput.actions["ToggleCommandMode"];
+        _inputCycleMain = _playerInput.actions["CycleMain"];
+        _inputCycleAlt = _playerInput.actions["CycleAlt"];
+        _inputCycleEquip1 = _playerInput.actions["CycleEquip1"];
+        _inputCycleEquip2 = _playerInput.actions["CycleEquip2"];
+        _inputInventoryHold = _playerInput.actions["InventoryHold"];
+        _inputActivateEquip1 = _playerInput.actions["ActivateEquip1"];
+        _inputActivateEquip2 = _playerInput.actions["ActivateEquip2"];
 
 
         // connect public events to input actions
@@ -71,10 +89,16 @@ public class PlayerController : MonoBehaviour
         _inputLookDelta.started += ctx => {SetLookPosition(ctx.ReadValue<Vector2>());};
 
 
-        _inputUseMain.performed += ctx => {CharacterInputRelay.Invoke(CharacterEvent.MainStart);};
-        _inputUseMain.canceled += ctx => {CharacterInputRelay.Invoke(CharacterEvent.MainEnd);};
-        _inputUseAlt.performed += ctx => {CharacterInputRelay.Invoke(CharacterEvent.AltStart);};
-        _inputUseAlt.canceled += ctx => {CharacterInputRelay.Invoke(CharacterEvent.AltEnd);};
+        _inputUseMain.performed += ctx => {
+            if (_inventoryOpen) {CharacterInputRelay.Invoke(CharacterEvent.CycleMain); return;}
+            CharacterInputRelay.Invoke(CharacterEvent.MainStart);
+        };
+        _inputUseMain.canceled += ctx => {if (!_inventoryOpen) CharacterInputRelay.Invoke(CharacterEvent.MainEnd);};
+        _inputUseAlt.performed += ctx => {
+            if (_inventoryOpen) {CharacterInputRelay.Invoke(CharacterEvent.CycleAlt); return;}
+            CharacterInputRelay.Invoke(CharacterEvent.AltStart);
+        };
+        _inputUseAlt.canceled += ctx => {if (!_inventoryOpen) CharacterInputRelay.Invoke(CharacterEvent.AltEnd);};
         
 
         _inputReset.started += ctx => {CharacterInputRelay.Invoke(UsableEvent.ResetStart);};
@@ -83,8 +107,18 @@ public class PlayerController : MonoBehaviour
 
         _inputScroll.performed += ctx => {InputScroll(ctx.ReadValue<Vector2>());};
 
+        // Inventory cross inputs
+        _inputCycleMain.performed += ctx => {CharacterInputRelay.Invoke(CharacterEvent.CycleMain);};
+        _inputCycleAlt.performed += ctx => {CharacterInputRelay.Invoke(CharacterEvent.CycleAlt);};
+        _inputCycleEquip1.performed += ctx => {CharacterInputRelay.Invoke(CharacterEvent.CycleEquip1);};
+        _inputCycleEquip2.performed += ctx => {CharacterInputRelay.Invoke(CharacterEvent.CycleEquip2);};
+        _inputActivateEquip1.performed += ctx => {CharacterInputRelay.Invoke(CharacterEvent.Equipment1Activate);};
+        _inputActivateEquip2.performed += ctx => {CharacterInputRelay.Invoke(CharacterEvent.Equipment2Activate);};
+        _inputInventoryHold.performed += ctx => {SetInventoryOpen(true);};
+        _inputInventoryHold.canceled += ctx => {SetInventoryOpen(false);};
+
         // Command-related inputs
-        _inputUseMain.performed += ctx => {CommandInputRelay.Invoke(CharacterEvent.MainStart);};
+        _inputUseMain.performed += ctx => {if (!_inventoryOpen) CommandInputRelay.Invoke(CharacterEvent.MainStart);};
         _inputCommanding.performed += ctx => {SetCommandMode(!_isCommanding);};
 
         // Setup Input Relays
@@ -106,6 +140,13 @@ public class PlayerController : MonoBehaviour
                 (CharacterEvent.Interact, typeof(Action)), 
                 
                 (UsableEvent.ResetStart, typeof(Action)), 
+
+                (CharacterEvent.CycleMain, typeof(Action)),
+                (CharacterEvent.CycleAlt, typeof(Action)),
+                (CharacterEvent.CycleEquip1, typeof(Action)),
+                (CharacterEvent.CycleEquip2, typeof(Action)),
+                (CharacterEvent.Equipment1Activate, typeof(Action)),
+                (CharacterEvent.Equipment2Activate, typeof(Action)),
             }
         );
         CommandInputRelay = new InputEventRelay(
@@ -169,7 +210,12 @@ public class PlayerController : MonoBehaviour
         main_cinema_cam.Target.TrackingTarget = set_character.transform;
         if (CanvasController.Instance)
         {
-            CanvasController.Instance.PlayerHUD.GetComponent<ItemUIController>().active_character = active_character;
+            _itemUIController = CanvasController.Instance.PlayerHUD.GetComponent<ItemUIController>();
+            if (_itemUIController)
+            {
+                _itemUIController.active_character = set_character;
+                _itemUIController.SetActiveCharacter(set_character);
+            }
         }
         
     }
@@ -201,8 +247,27 @@ public class PlayerController : MonoBehaviour
     #region UI Interaction
     public void InputScroll(Vector2 scrollVec)
     {
-        float deltaScroll = scrollVec.y * Time.deltaTime;
-        // Debug.Log(deltaScroll);
+        if (!_inventoryOpen)
+            return;
+
+        if (scrollVec.y > 0.1f)
+            CharacterInputRelay.Invoke(CharacterEvent.CycleEquip1);
+        else if (scrollVec.y < -0.1f)
+            CharacterInputRelay.Invoke(CharacterEvent.CycleEquip2);
+    }
+
+    public void SetInventoryOpen(bool isOpen)
+    {
+        _inventoryOpen = isOpen;
+        if (_itemUIController)
+            _itemUIController.SetInventoryOpen(isOpen);
+
+        // Stop any held attacks while the cross is open.
+        if (isOpen)
+        {
+            CharacterInputRelay.Invoke(CharacterEvent.MainEnd);
+            CharacterInputRelay.Invoke(CharacterEvent.AltEnd);
+        }
     }
 
 
@@ -219,6 +284,7 @@ public class PlayerController : MonoBehaviour
         // stop anything the player mightve been doing
         if (_isCommanding)
         {
+            SetInventoryOpen(false);
             CharacterInputRelay.Invoke(CharacterEvent.MainEnd);
             CharacterInputRelay.Invoke(CharacterEvent.AltEnd);
         }

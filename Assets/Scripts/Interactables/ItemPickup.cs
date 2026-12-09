@@ -11,7 +11,13 @@ public class ItemPickup : MonoBehaviour, IInteractable
     public GameObject InteractionUI;
     SpriteRenderer this_sprite;
 
-    public bool EquipToAltHand = false;
+    [Header("Inventory Target")]
+    [Tooltip("If true, the item is placed in the first compatible group with space.")]
+    public bool AutoAssignGroup = true;
+    public InventoryGroup TargetGroup = InventoryGroup.MainHand;
+
+    // Legacy field kept so existing scenes do not lose their setting.
+    [HideInInspector] public bool EquipToAltHand = false;
 
     public void SetItem(ItemSO set_new)
     {
@@ -39,7 +45,8 @@ public class ItemPickup : MonoBehaviour, IInteractable
     {        
         Debug.Log(character);
         Item item_pickup = used_item ? used_item : new_item.GenerateItem(transform.position);
-        used_item = character.PickupItem(item_pickup, EquipToAltHand);
+        InventoryGroup? targetGroup = AutoAssignGroup ? (InventoryGroup?)null : TargetGroup;
+        used_item = character.PickupItem(item_pickup, targetGroup);
         if (used_item)
         {        
             this_sprite.enabled = true;

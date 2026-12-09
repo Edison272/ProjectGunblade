@@ -31,11 +31,22 @@ public class CharacterSO : ScriptableObject
 
     public LayerMask detection_mask;
 
+    /// <summary>
+    /// Configuration for one of the character's four inventory lines.
+    /// Capacity and allowed item categories are authored per character.
+    /// </summary>
+    [Serializable]
+    public class InventoryGroupConfig
+    {
+        public InventoryGroup group = InventoryGroup.MainHand;
+        [Min(0)] public int capacity = 2;
+        public ItemCategory allowedCategories = ItemCategory.None;
+        public ItemSO[] startingItems = new ItemSO[0];
+    }
+
     [field: Header("Inventory Data")]
-    public int HoldingCapacity = 8;
-    public int TotalItemSlots = 2;
-    public ItemSO[] inventory;
-    public InventorySlot[] inventory_slots;
+    [Tooltip("One entry per inventory line. Missing lines fall back to sensible defaults.")]
+    public InventoryGroupConfig[] InventoryGroups = new InventoryGroupConfig[0];
 
     [field: Header("AI Data")]
     public float DetectionRange;

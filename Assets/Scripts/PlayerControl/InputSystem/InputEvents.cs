@@ -36,6 +36,14 @@ public enum CharacterEvent
     Interact,
     InventorySelect,
     DamageTaken,
+
+    // Inventory cross input
+    CycleMain,
+    CycleAlt,
+    CycleEquip1,
+    CycleEquip2,
+    Equipment1Activate,
+    Equipment2Activate,
 }
 
 public enum UsableEvent
@@ -47,4 +55,5 @@ public enum UsableEvent
     ResetStart, 
     ResetEnd, 
     EffectTriggered,
+    Activate,
 }
