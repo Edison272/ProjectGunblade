@@ -44,7 +44,10 @@ public class ItemPickup : MonoBehaviour, IInteractable
     public void Interact(Character character)
     {        
         Debug.Log(character);
+        // Generate an item instance from this pickup's ItemSO (or reuse a previously used item).
         Item item_pickup = used_item ? used_item : new_item.GenerateItem(transform.position);
+        // When AutoAssignGroup is on, let the character pick the first compatible group;
+        // otherwise use the explicitly assigned TargetGroup.
         InventoryGroup? targetGroup = AutoAssignGroup ? (InventoryGroup?)null : TargetGroup;
         used_item = character.PickupItem(item_pickup, targetGroup);
         if (used_item)

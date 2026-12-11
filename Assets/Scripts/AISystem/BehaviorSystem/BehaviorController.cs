@@ -86,6 +86,13 @@ public class BehaviorController
         // temporary place for target finding
         if (!TargetChar)
         {
+            // bail out safely if this character has no squad (e.g. factionless,
+            // or the squad was cleared on death). prevents a NullReferenceException.
+            if (FactionSquad == null)
+            {
+                ThisCharacter.Aim(ThisCharacter.Position + Pathfinder.MoveDir);
+                return;
+            }
             bool targetAllies = false;
             TargetChar = FactionSquad.FindTarget(ThisCharacter, targetAllies, TargetType.Closest);
             ThisCharacter.Aim(ThisCharacter.Position + Pathfinder.MoveDir);

@@ -290,10 +290,15 @@ public class InputEventRelay
     #region Event Slot Control
 
     // control whether or not an individual event is active/inactive
-    public void SetEventActive(Enum inputType, bool is_active)
+    public bool SetEventActive(Enum inputType, bool is_active)
     {
+        
         EventSlot slot = GetSlot(inputType);
+        if (slot == null)
+            return false;
+
         slot.IsActive = is_active;
+        return true;
     }
 
     #endregion

@@ -266,32 +266,41 @@ public class Item : MonoBehaviour
         ReadinessScore = _bestReadinessScore;;
         animator.SetBool("IsEquipped", is_equipped); // call set equipped function through editor
     }
+    /// <summary>
+    /// Activates or deactivates all input events on this item's local relay.
+    /// Called by SetEquipped when the item is equipped or unequipped, by NewUser
+    /// when a character takes ownership, and by ResetItem / AnimResetItem around
+    /// reset animations.
+    ///
+    /// When active, every hand input event the item subscribes to (MainStart /
+    /// MainUpdate / MainEnd or AltStart / AltUpdate / AltEnd) is enabled. There
+    /// is no main/alt mask anymore — an item responds purely to whatever input
+    /// events its outputs and stack counters are wired to.
+    /// </summary>
     private void SetItemInputRelay(bool isActive)
     {
         IsInputsActive = isActive;
-        SetEventActiveSafe(UsableEvent.ResetStart, isActive);
-        SetEventActiveSafe(UsableEvent.ResetEnd, isActive);
-        SetEventActiveSafe(UsableEvent.Activate, isActive);
+        ItemInputRelay?.SetEventActive(UsableEvent.ResetStart, isActive);
+        ItemInputRelay?.SetEventActive(UsableEvent.ResetEnd, isActive);
+        ItemInputRelay?.SetEventActive(UsableEvent.Activate, isActive);
         ApplyHandInputs(isActive);
     }
 
-    private void SetEventActiveSafe(Enum inputType, bool isActive)
-    {
-        if (ItemInputRelay != null && ItemInputRelay.GetSlot(inputType) != null)
-            ItemInputRelay.SetEventActive(inputType, isActive);
-    }
-
-    /// Hand events stay active whenever the item is equipped. Whether a given
-    /// button can trigger the item is decided purely by which events the item
-    /// subscribes to — there is no main/alt mask anymore.
+    /// <summary>
+    /// Turns all six hand input events on or off according to <paramref name="isActive"/>.
+    /// Individual events only fire if the item's outputs or stack counters actually
+    /// subscribe to them (see Setup and SetInventoryGroup). No filtering is done by
+    /// inventory group here — any item can be triggered by Main* or Alt* input as
+    /// long as it has a matching subscription.
+    /// </summary>
     private void ApplyHandInputs(bool isActive)
     {
-        SetEventActiveSafe(CharacterEvent.MainStart, isActive);
-        SetEventActiveSafe(CharacterEvent.MainUpdate, isActive);
-        SetEventActiveSafe(CharacterEvent.MainEnd, isActive);
-        SetEventActiveSafe(CharacterEvent.AltStart, isActive);
-        SetEventActiveSafe(CharacterEvent.AltUpdate, isActive);
-        SetEventActiveSafe(CharacterEvent.AltEnd, isActive);
+        ItemInputRelay?.SetEventActive(CharacterEvent.MainStart, isActive);
+        ItemInputRelay?.SetEventActive(CharacterEvent.MainUpdate, isActive);
+        ItemInputRelay?.SetEventActive(CharacterEvent.MainEnd, isActive);
+        ItemInputRelay?.SetEventActive(CharacterEvent.AltStart, isActive);
+        ItemInputRelay?.SetEventActive(CharacterEvent.AltUpdate, isActive);
+        ItemInputRelay?.SetEventActive(CharacterEvent.AltEnd, isActive);
     }
 
     /// <summary>Fire the item's Activate event (used by equipment abilities).</summary>
@@ -307,12 +316,24 @@ public class Item : MonoBehaviour
     #endregion
 
     #region Set/Unset Item User
+    /// <summary>
+    /// Assigns this item to an inventory group (MainHand, AltHand, Equipment1, Equipment2).
+    /// The group determines which hand the item is parented to and is used by the inventory
+    /// to decide equip/unequip state. Call this before NewUser() so the item's input relay
+    /// is set up with the correct hand context.
+    /// </summary>
     public void SetInventoryGroup(InventoryGroup group)
     {
         Group = group;
     }
 
-    // adjust item everytime theres a new user
+    /// <summary>
+    /// Adjusts the item whenever it gets a new user (character). Links the item's local
+    /// input relay to the character's input relay so the character's LMB/RMB events reach
+    /// the item, then activates the relay and deactivates hand inputs until the item is equipped.
+    /// </summary>
+    /// <param name="NewInputRelay">The character's input relay to link against.</param>
+    /// <param name="new_char_user">The character taking ownership of this item.</param>
     public void NewUser(InputEventRelay NewInputRelay, Character new_char_user)
     {
         NewUser(NewInputRelay, new_char_user.GetTargetData);
@@ -331,11 +352,11 @@ public class Item : MonoBehaviour
     }
     private void SetInputRelay(InputEventRelay NewInputRelay)
     {
-        //unsubscribe from old user if they exist
+        // unsubscribe from the previous user's relay if one exists
         if (_externalInputRelay != null) {
             ItemInputRelay.UnlinkRelay(_externalInputRelay);
         }
-        // subscribe to old user events
+        // link to the new user's relay so character input reaches this item
         _externalInputRelay = NewInputRelay;
         if (_externalInputRelay != null)
             ItemInputRelay.LinkRelay(_externalInputRelay);

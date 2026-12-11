@@ -20,6 +20,12 @@ public class InventoryGroupState
     public bool IsEquipment => Group == InventoryGroup.Equipment1 || Group == InventoryGroup.Equipment2;
     public bool HasSpace => Items.Count < Capacity;
 
+    /// <summary>
+    /// Creates the runtime state for one inventory line.
+    /// </summary>
+    /// <param name="group">Which inventory line this state belongs to (MainHand, AltHand, Equipment1, Equipment2).</param>
+    /// <param name="capacity">Maximum number of items this group can hold.</param>
+    /// <param name="allowedCategories">Item categories permitted in this group. Items with category None are always accepted.</param>
     public InventoryGroupState(InventoryGroup group, int capacity, ItemCategory allowedCategories)
     {
         Group = group;
@@ -43,6 +49,10 @@ public class InventoryGroupState
         return (AllowedCategories & category) != 0;
     }
 
+    /// <summary>
+    /// Adds an item to this group if there is space and it isn't already present.
+    /// If this is the first item in the group, it becomes the selected item.
+    /// </summary>
     public bool TryAdd(Item item)
     {
         if (item == null || !HasSpace || Items.Contains(item))
@@ -54,6 +64,10 @@ public class InventoryGroupState
         return true;
     }
 
+    /// <summary>
+    /// Removes an item from this group and adjusts the selected index so it stays
+    /// valid (clamped to the remaining items, or -1 if the group is now empty).
+    /// </summary>
     public bool Remove(Item item)
     {
         int index = Items.IndexOf(item);
@@ -77,6 +91,10 @@ public class InventoryGroupState
         return true;
     }
 
+    /// <summary>
+    /// Sets the selected item by index. Clamped to valid range; sets -1 if the group is empty.
+    /// Callers should invoke RefreshEquipState() on the inventory after the selection changes.
+    /// </summary>
     public void Select(int index)
     {
         if (Items.Count == 0)
@@ -88,6 +106,11 @@ public class InventoryGroupState
         SelectedIndex = Math.Clamp(index, 0, Items.Count - 1);
     }
 
+    /// <summary>
+    /// Moves the selection by <paramref name="direction"/> slots, wrapping around.
+    /// Positive values cycle forward; negative values cycle backward.
+    /// Callers should invoke RefreshEquipState() on the inventory after the selection changes.
+    /// </summary>
     public void Cycle(int direction)
     {
         if (Items.Count == 0)

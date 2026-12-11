@@ -31,6 +31,12 @@ public class PathfinderModule
     private int _avoidRange = 1;
     public Vector2 MoveDir {get; private set;} = Vector2.zero;
     private bool _findingPath = false;
+    // time (in seconds) remaining before a failed A* search may be retried.
+    // prevents the AI from hammering MapManager.FindPath every frame when a
+    // target is unreachable, while still allowing recovery after a transient
+    // failure instead of locking pathfinding forever.
+    private float _repathCooldown = 0f;
+    private const float REPATH_INTERVAL = 0.5f;
 
     // state data
     public bool IsPathing => MoveDir.sqrMagnitude > 0;
@@ -48,6 +54,10 @@ public class PathfinderModule
 
     public void UpdatePathfinding()
     {
+        // count down the repath cooldown so a failed A* search can be retried
+        if (_repathCooldown > 0f)
+            _repathCooldown -= Time.fixedDeltaTime;
+
         // don't calculate a new path if the character is already at the targetPos
         if (Vector2Int.FloorToInt(_targetPosition) == _character.TilePosition)
         {
@@ -117,7 +127,7 @@ public class PathfinderModule
             _targetPosition = Vector2Int.FloorToInt(targetPos) + MapManager.TILE_CENTER_OFFSET;
             return true;
         }
-        else if (!_findingPath)
+        else if (!_findingPath && _repathCooldown <= 0f)
         {
             Debug.LogWarning("Gimmie A*");
             _findingPath = true;
@@ -128,6 +138,13 @@ public class PathfinderModule
                 _findingPath = false;
                 return true;
             }
+
+            // A* could not reach the target. Do not leave _findingPath stuck
+            // true (which would disable pathfinding forever), but also do not
+            // retry every frame — back off for a short cooldown.
+            _findingPath = false;
+            _repathCooldown = REPATH_INTERVAL;
+            return false;
         }
         return false;
     }

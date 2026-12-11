@@ -51,9 +51,9 @@ public enum UsableEvent
     Equip,
     Unequip,
 
-    Used,
+    Used, // called when an item is "used" via input calls
     ResetStart, 
     ResetEnd, 
-    EffectTriggered,
+    EffectTriggered, // called when an item is successfully used, and it's output effect is triggered
     Activate,
 }

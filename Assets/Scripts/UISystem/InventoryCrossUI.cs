@@ -256,12 +256,20 @@ public class InventoryCrossUI : MonoBehaviour
         _inventory = null;
     }
 
+    /// <summary>
+    /// Inventory event: raised when the selected item of any group changes.
+    /// Marks the cross for rebuilding so slot visuals reflect the new selection.
+    /// </summary>
     private void HandleGroupChanged(InventoryGroup group)
     {
         _showTimer = showDuration;
         _rebuildRequested = true;
     }
 
+    /// <summary>
+    /// Inventory event: raised when equip state changes (two-handed, blocked hands, etc.).
+    /// Marks the cross for rebuilding so the Unusable overlay reflects the new state.
+    /// </summary>
     private void HandleEquipChanged()
     {
         _rebuildRequested = true;

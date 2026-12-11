@@ -126,6 +126,7 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
     // make sure the operator LOOKS ready
     public void GetReady()
     {        
+        // Re-evaluate which items are equipped and which input events they receive.
         Inventory.RefreshEquipState();
         Anatomy.IdlePosition();
         TargetAimPos = Position;
@@ -288,7 +289,8 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
         {
             //OnDeath(this);
             isAIActive = false;
-            CharacterSquad.RemoveMember(this);
+            if (CharacterSquad != null)
+                CharacterSquad.RemoveMember(this);
             _behaviorController.SetSquad(null);
             Destroy(this.gameObject);
         }
@@ -337,6 +339,10 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
         AltInputActive = false;
         }
 
+    /// <summary>
+    /// Returns true when the currently selected main-hand item is two-handed.
+    /// Two-handed main weapons block the alt hand and can be triggered by either mouse button.
+    /// </summary>
     private bool IsMainTwoHanded()
     {
         Item main = Inventory?.GetSelected(InventoryGroup.MainHand);
@@ -345,11 +351,17 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
     #endregion
 
     #region Inventory
-    // THE DEFINITIVE INTERACITON FUNCTION
+    /// <summary>
+    /// Triggers the reset event on the currently equipped main-hand item (if any).
+    /// This is the definitive interaction function for resetting/reloading the active slot.
+    /// </summary>
     public void ResetActiveSlot()
     {
         characterRelay.Invoke(UsableEvent.ResetStart);   
     }
+    /// <summary>
+    /// Invokes the interact event and attempts to interact with any nearby interactable object.
+    /// </summary>
     public void Interact()
     {
         characterRelay.Invoke(CharacterEvent.Interact);   
@@ -361,15 +373,26 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
     }
 
     #region Inventory Inputs
+    /// Cycles the selected item in the main-hand group (left line of the cross UI).
     public void CycleMain() => Inventory.CycleGroup(InventoryGroup.MainHand);
+    /// Cycles the selected item in the alt-hand group (right line of the cross UI).
     public void CycleAlt() => Inventory.CycleGroup(InventoryGroup.AltHand);
+    /// Cycles the selected item in the equipment-1 group (up line of the cross UI).
     public void CycleEquipment1() => Inventory.CycleGroup(InventoryGroup.Equipment1);
+    /// Cycles the selected item in the equipment-2 group (down line of the cross UI).
     public void CycleEquipment2() => Inventory.CycleGroup(InventoryGroup.Equipment2);
+    /// Triggers the activate event on the selected equipment-1 item (if any).
     public void ActivateEquipment1() => Inventory.ActivateEquipment(InventoryGroup.Equipment1);
+    /// Triggers the activate event on the selected equipment-2 item (if any).
     public void ActivateEquipment2() => Inventory.ActivateEquipment(InventoryGroup.Equipment2);
     #endregion
 
-    // returns false of the item could not be added to the inventory
+    /// <summary>
+    /// Attempts to add an item to the character's inventory. If no preferred group
+    /// is given, the first compatible group with space is used; if all compatible
+    /// groups are full, the currently selected item in the first compatible group
+    /// is swapped out. Returns the item that was switched out, or null.
+    /// </summary>
     public Item PickupItem(Item newItem, InventoryGroup? preferredGroup = null) {return Inventory.PickupItem(newItem, preferredGroup);}
 
     public IInteractable FindInteractables()

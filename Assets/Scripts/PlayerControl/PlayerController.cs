@@ -21,6 +21,7 @@ public class PlayerController : MonoBehaviour
     private InputAction _inputUseMain;
     private InputAction _inputUseAlt;
     private InputAction _inputReset;
+    private InputAction _inputSprint;
     private InputAction _inputInteract;
     private InputAction _inputScroll;
     private InputAction _inputCommanding;
@@ -50,7 +51,8 @@ public class PlayerController : MonoBehaviour
     [SerializeField] PointerController _pointerController;
     private Vector2 pointer_world_pos = Vector2.zero; // access where the player's pointer is in the game world
     private Vector2 pointer_viewport_pos = Vector2.zero; // access where the player's pointer is in the UI
-
+    public float sensitivity = 3;
+    
     // temporary. testing for player input
     public Character active_character;
 
@@ -59,6 +61,11 @@ public class PlayerController : MonoBehaviour
     private FactionData _playerFaction;
     private Squad _playerSquad => active_character.CharacterSquad;
     private Vector2 cmd_view_move_dir; // used to move camera when scoping map
+
+    public float sprintForce = 150;
+    public float minSprintSpeed = 0.5f;
+    public float sprintSpeedInc = 2;
+    public float currSprintSpeed = 0f;
 
     void Awake()
     {
@@ -71,6 +78,7 @@ public class PlayerController : MonoBehaviour
         _inputUseMain = _playerInput.actions["UseMain"];
         _inputUseAlt = _playerInput.actions["UseAlt"];
         _inputReset = _playerInput.actions["Reset"];
+        _inputSprint = _playerInput.actions["Sprint"];
         _inputInteract = _playerInput.actions["Interact"];
         _inputScroll = _playerInput.actions["Scroll"];
         _inputCommanding = _playerInput.actions["ToggleCommandMode"];
@@ -102,6 +110,8 @@ public class PlayerController : MonoBehaviour
         
 
         _inputReset.started += ctx => {CharacterInputRelay.Invoke(UsableEvent.ResetStart);};
+        _inputSprint.started += ctx => {SprintStart();};
+        _inputSprint.canceled += ctx => {SprintEnd();};
         _inputInteract.started += ctx => {CharacterInputRelay.Invoke(CharacterEvent.Interact);};
         _inputInteract.started += ctx => {CommandInputRelay.Invoke(CharacterEvent.Interact);};
 
@@ -195,6 +205,20 @@ public class PlayerController : MonoBehaviour
         // setup control UI
     }
 
+    public void SprintStart()
+    {
+        active_character.Movement.ChangeSpeed(sprintSpeedInc);
+        active_character.ForceMove(active_character.Movement.MoveDir, sprintForce, true);
+        //active_character.Movement.SlideTime += 1;
+        currSprintSpeed = sprintSpeedInc;
+        
+    }
+    public void SprintEnd()
+    {
+        //active_character.Movement.SlideTime -= 1;
+        active_character.Movement.ChangeSpeed(-currSprintSpeed);
+        currSprintSpeed = 0;
+    }
 
 
     // update the accel values on input
@@ -236,10 +260,20 @@ public class PlayerController : MonoBehaviour
 
         CharacterInputRelay.Invoke(GlobalEvent.Update);   
     }
+    void FixedUpdate()
+    {
+        if (currSprintSpeed > 0)
+        {
+            float prevSprintSpeed = currSprintSpeed;
+            currSprintSpeed = Mathf.Max(minSprintSpeed, currSprintSpeed -= Time.deltaTime);
+            active_character.Movement.ChangeSpeed(-prevSprintSpeed);
+            active_character.Movement.ChangeSpeed(currSprintSpeed);
+        }
+    }
     private void SetLookPosition(Vector2 lookDelta)
     {
         if (active_character)
-            _pointerController.UpdateDelta(lookDelta, active_character.Position);
+            _pointerController.UpdateDelta(lookDelta * sensitivity, active_character.Position);
 
         FactionInspector.SetCursorPosition(pointer_world_pos);
     }

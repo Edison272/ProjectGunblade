@@ -10,7 +10,7 @@ public class MovementComponent
     [field: Header("Base Data")]
     [field: SerializeField] public float BaseMass {get; private set;} = 10;
     [field: SerializeField] public float BaseSpeed {get; private set;} = 3;   
-    readonly float SlideTime = 0.05f;
+    public float SlideTime = 0.05f;
     // speed data scalar
     [field: Header("Scaling Data")]
     [field: SerializeField] public float WeightScale {get; private set;} = 1; // how much the operator can resist external forces
@@ -129,14 +129,19 @@ public class MovementComponent
     #region Change Stats
     public void ForceMove(Vector2 direction, float scalar, bool movement_override = false)
     {
-        // // if movement override ()
-        // float force_mult = movement_override ? WeightScale : 0;
-        EntityRB.AddForce(direction * scalar, ForceMode2D.Impulse);
+        ForceMode2D force_type = ForceMode2D.Impulse;
+        // if it is a movement override, ignore any weight restrictions
+        if (movement_override) {
+            scalar *= EntityRB.mass * SpeedScale;
+            force_type = ForceMode2D.Force;
+        }
+        EntityRB.AddForce(direction * scalar, force_type);
     }
-    // public void ChangeSpeed(float speed_modifier, float duration, bool is_decaying, AbilityEffectComponent effect_controller)
-    // {
-    //     curr_accel_time *= speed_modifier;
-    //     MoveSpeed_modifiers.Add(new SpeedModifier(speed_modifier, duration, is_decaying, effect_controller));
-    // }
+    public void ChangeSpeed(float scaleIncrease)
+    {
+        SpeedScale += scaleIncrease;
+        // curr_accel_time *= speed_modifier;
+        // MoveSpeed_modifiers.Add(new SpeedModifier(speed_modifier, duration, is_decaying, effect_controller));
+    }
     #endregion
 }

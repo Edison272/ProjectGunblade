@@ -41,7 +41,7 @@ public class InventoryComponent
             InventoryGroup group = (InventoryGroup)i;
             CharacterSO.InventoryGroupConfig config = FindConfig(configs, group);
 
-            int capacity = config != null && config.capacity > 0 ? config.capacity : DefaultCapacity(group);
+            int capacity = config != null && config.capacity > 0 ? config.capacity : 2;
             ItemCategory allowed = config != null && config.allowedCategories != ItemCategory.None
                 ? config.allowedCategories
                 : DefaultAllowed(group);
@@ -84,16 +84,6 @@ public class InventoryComponent
         return null;
     }
 
-    private static int DefaultCapacity(InventoryGroup group)
-    {
-        switch (group)
-        {
-            case InventoryGroup.MainHand: return 3;
-            case InventoryGroup.AltHand: return 2;
-            default: return 1;
-        }
-    }
-
     private static ItemCategory DefaultAllowed(InventoryGroup group)
     {
         switch (group)
@@ -117,6 +107,10 @@ public class InventoryComponent
     #endregion
 
     #region Group Access
+    /// <summary>
+    /// Returns the runtime state for the given inventory group, or null if the inventory
+    /// hasn't been initialized or the group index is out of range.
+    /// </summary>
     public InventoryGroupState GetGroup(InventoryGroup group)
     {
         if (_groups == null)
@@ -129,10 +123,15 @@ public class InventoryComponent
         return _groups[index];
     }
 
+    /// <summary>Returns the currently selected item in the given group, or null.</summary>
     public Item GetSelected(InventoryGroup group) => GetGroup(group)?.Selected;
+    /// <summary>Returns the read-only list of all items in the given group.</summary>
     public IReadOnlyList<Item> GetItems(InventoryGroup group) => GetGroup(group)?.Items;
+    /// <summary>Returns the capacity of the given group.</summary>
     public int GetCapacity(InventoryGroup group) => GetGroup(group)?.Capacity ?? 0;
+    /// <summary>Returns whether the given group is blocked (e.g. alt hand blocked by a two-handed main).</summary>
     public bool IsBlocked(InventoryGroup group) => GetGroup(group)?.IsBlocked ?? false;
+    /// <summary>Returns whether the given group currently has an equipped item.</summary>
     public bool IsEquipped(InventoryGroup group) => GetGroup(group)?.IsEquipped ?? false;
     #endregion
 
@@ -201,6 +200,11 @@ public class InventoryComponent
         OnEquipStateChanged?.Invoke();
     }
 
+    /// <summary>
+    /// Sets the equipped flag on every item in a group. Only the selected item is equipped
+    /// when <paramref name="shouldEquip"/> is true; all others are unequipped.
+    /// Equipping an item activates its input events so it can respond to input.
+    /// </summary>
     private static void EquipGroup(InventoryGroupState state, bool shouldEquip)
     {
         if (state == null)
@@ -213,6 +217,10 @@ public class InventoryComponent
         state.IsEquipped = shouldEquip && selected != null;
     }
 
+    /// <summary>
+    /// Returns true when the given item is two-handed. Two-handed main-hand items block
+    /// the alt hand and can be triggered by either mouse button.
+    /// </summary>
     private static bool IsTwoHanded(Item item)
     {
         return item != null && item.ItemBaseData != null && item.ItemBaseData.TwoHanded;
@@ -220,6 +228,11 @@ public class InventoryComponent
     #endregion
 
     #region Creating Items
+    /// <summary>
+    /// Spawns an item instance from an ItemSO, parents it to the appropriate hand/body holder,
+    /// assigns its inventory group, and links it to the character's input relay.
+    /// Equipment items have their visuals hidden since they are carried on the body.
+    /// </summary>
     private Item CreateItem(ItemSO itemBase, InventoryGroup group)
     {
         if (itemBase == null || _character == null)
@@ -241,6 +254,10 @@ public class InventoryComponent
         return item;
     }
 
+    /// <summary>
+    /// Returns the transform an item of the given group should be parented to:
+    /// the left or right hand for MainHand/AltHand, or the body hitbox for equipment.
+    /// </summary>
     private Transform GetHolder(InventoryGroup group)
     {
         if (_character == null || _character.Anatomy == null)
@@ -260,6 +277,8 @@ public class InventoryComponent
 
     private static void HideItemVisuals(Item item)
     {
+        if (item == null)
+            return;
         foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>(true))
             renderer.enabled = false;
     }
@@ -268,7 +287,6 @@ public class InventoryComponent
     {
         if (item == null)
             return;
-
         foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>(true))
             renderer.enabled = true;
     }
@@ -338,6 +356,11 @@ public class InventoryComponent
         return switchedOut;
     }
 
+    /// <summary>
+    /// Finds a group that can accept the item. When <paramref name="requireSpace"/> is true,
+    /// only groups with free space are considered; otherwise any compatible group is returned
+    /// (even if full, so the selected item can be swapped out).
+    /// </summary>
     private InventoryGroupState FindGroupForItem(Item item, bool requireSpace)
     {
         for (int i = 0; i < GroupCount; i++)
@@ -361,6 +384,10 @@ public class InventoryComponent
         return null;
     }
 
+    /// <summary>
+    /// Removes an item from the inventory, unequips it, detaches it from its holder, and
+    /// refreshes equip state. Returns silently if the item isn't in any group.
+    /// </summary>
     public void DropItem(Item dropItem)
     {
         if (dropItem == null)
@@ -379,6 +406,10 @@ public class InventoryComponent
     #endregion
 
     #region Equipment Abilities
+    /// <summary>
+    /// Triggers the activate event on the selected item of an equipment group (Equipment1 or Equipment2).
+    /// Does nothing for hand groups or when no item is selected.
+    /// </summary>
     public void ActivateEquipment(InventoryGroup group)
     {
         if (group != InventoryGroup.Equipment1 && group != InventoryGroup.Equipment2)
@@ -389,10 +420,15 @@ public class InventoryComponent
     #endregion
 
     #region Getting Data (AI / UI compatibility)
+    /// <summary>Readiness score of the currently selected main-hand item.</summary>
     public float GetActiveSlotReadiness() => GetGroup(InventoryGroup.MainHand)?.Selected?.ReadinessScore ?? 0;
+    /// <summary>Whether the currently selected main-hand item needs a reset.</summary>
     public bool GetActiveSlotNeedsReset() => GetGroup(InventoryGroup.MainHand)?.Selected?.NeedsReset ?? false;
+    /// <summary>Alias for <see cref="GetActiveSlotReadiness"/>.</summary>
     public float GetHighestReadinessSlot() => GetActiveSlotReadiness();
+    /// <summary>Returns the currently selected main-hand item.</summary>
     public Item GetCurrentSlotItem() => GetSelected(InventoryGroup.MainHand);
+    /// <summary>Attack range of the currently selected main-hand item.</summary>
     public float GetItemRange() => GetGroup(InventoryGroup.MainHand)?.Selected?.GetAttackRange() ?? 0;
     #endregion
 }
