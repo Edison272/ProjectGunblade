@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: LaserRifle
   m_EditorClassIdentifier: Assembly-CSharp::ItemSO
   item_prefab: {fileID: 3117911291600889211, guid: 67b8011cc47eda74b8991d1b9bfd1b5e, type: 3}
+  <Category>k__BackingField: 1
+  <TwoHanded>k__BackingField: 1
   <EquipTime>k__BackingField: 1
   <UnequipTime>k__BackingField: 1
   <ResetTime>k__BackingField: 1
-  <Category>k__BackingField: 1
-  <TwoHanded>k__BackingField: 1
   <ItemOutputs>k__BackingField:
   - rid: 6178397756706783337
   AttackObjectController:
@@ -28,7 +28,7 @@ MonoBehaviour:
   - rid: 267928573218914422
   - rid: 6178397772526125197
   dynamic_aim: 1
-  rotation_scale: 0.9997
+  rotation_scale: 1
   ui_image: {fileID: -266484137676524057, guid: 9db3aee8d2f6bcf458c5edfdf87fdb22, type: 3}
   references:
     version: 2
@@ -119,6 +119,8 @@ MonoBehaviour:
           slow_amt: 0
           total_dot_damage: 0
           total_dot_ticks: 0
+          StatusEffects:
+          - {fileID: 11400000, guid: bb515827888b5bc438044592790d40e5, type: 2}
         vfx_impact: {fileID: 7731478309546684184, guid: 778b8bedb902c5541859e85450f7fc02, type: 3}
         _typeData:
           Count: 1

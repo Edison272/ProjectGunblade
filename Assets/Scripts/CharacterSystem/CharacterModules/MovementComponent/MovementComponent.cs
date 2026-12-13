@@ -11,6 +11,7 @@ public class MovementComponent
     [field: SerializeField] public float BaseMass {get; private set;} = 10;
     [field: SerializeField] public float BaseSpeed {get; private set;} = 3;   
     public float SlideTime = 0.05f;
+    public float MinSpeedScale = 0.1f;
     // speed data scalar
     [field: Header("Scaling Data")]
     [field: SerializeField] public float WeightScale {get; private set;} = 1; // how much the operator can resist external forces
@@ -75,30 +76,6 @@ public class MovementComponent
         EntityRB.mass = BaseMass * WeightScale;
         EntityRB.linearDamping = 1/SlideTime; // decelerate in ~ 0.1s
         MoveSpeed = EntityRB.linearDamping * EntityRB.mass * targetSpeed;
-        
-        
-        // if (MoveSpeed_modifiers.Count > 0)
-        // {
-        //     float net_speed_modifier = 1f;
-        //     for(int i = MoveSpeed_modifiers.Count-1; i >= 0; i--)
-        //     {
-        //         SpeedModifier speed_mod = MoveSpeed_modifiers[i];
-        //         if (speed_mod.effect_complete)
-        //         {
-        //             // swap n pop removal
-        //             int list_end = MoveSpeed_modifiers.Count - 1;
-        //             MoveSpeed_modifiers[i] = MoveSpeed_modifiers[list_end];
-        //             MoveSpeed_modifiers.RemoveAt(list_end); 
-        //         }
-        //         else
-        //         {
-        //             net_speed_modifier *= speed_mod.UpdateModifier();
-        //             MoveSpeed_modifiers[i] = speed_mod;
-        //         }
-        //     }
-        //     MoveSpeed = BaseMoveSpeed * net_speed_modifier;
-        // }
-        
     }
     #endregion
 
@@ -113,10 +90,6 @@ public class MovementComponent
     public void StopMove()
     {
         this.MoveDir = Vector2.zero;
-    }
-    private float Accelerate(float modifier = 1f)
-    {
-        return 0;
     }
     #endregion
     #region Get Values
@@ -139,7 +112,7 @@ public class MovementComponent
     }
     public void ChangeSpeed(float scaleIncrease)
     {
-        SpeedScale += scaleIncrease;
+        SpeedScale = Mathf.Max(MinSpeedScale, SpeedScale + scaleIncrease);
         // curr_accel_time *= speed_modifier;
         // MoveSpeed_modifiers.Add(new SpeedModifier(speed_modifier, duration, is_decaying, effect_controller));
     }

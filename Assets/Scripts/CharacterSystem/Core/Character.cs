@@ -32,6 +32,9 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
     public Vector2 AimPosition {get; private set;} = Vector2.zero;
     public float AimStrengthScale = 1;
     public float AimStrength => base_data.AimStrength * AimStrengthScale;
+    [field: Header("StatusEffects")]
+    public StatusEffectHandler StatusHandler;
+
 
     [field: Header("Inventory")]
     public InventoryComponent Inventory;
@@ -63,8 +66,6 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
     public InputEventRelay characterRelay {get; private set;} // the internal relay used by the character
     private InputEventRelay controllerRelay; // reference to the input thing controlling this guy
     public static readonly LayerMask find_character_mask; // keep this here for now
-
-    [field: Header("Abilities")]
 
 
     #region initalizers
@@ -111,6 +112,8 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
         Health = new HealthComponent(base_data.Health);
         // setup VFX & Body parts
         Anatomy.Setup(EntityRB, animator);
+        // setup status handler
+        StatusHandler = new StatusEffectHandler(this);
         // setup unventory (must be done after anatomy)
         Inventory = new InventoryComponent(base_data, this);
         // // setup AI
@@ -227,18 +230,6 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
         // set switch item time duration
         Inventory.Update();
 
-        // if (isAIActive && !target)
-        // {
-        //     if (!DestinationReached)
-        //     {
-        //         Look(MovePos);
-        //     }
-        //     // else
-        //     // {
-        //     //     Look(GetPosition() + SingleWeaponRestPosition);
-        //     // }
-        // }
-
         // update ui helpers
         //health_ui.UpdateHealthUI();
 
@@ -264,6 +255,8 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
 
         // update vfx at the very end
         Anatomy.UpdateBodyVFX();
+
+        StatusHandler.Update();
     }
 
     protected virtual void FixedUpdate()
@@ -447,28 +440,11 @@ public class Character : MonoBehaviour, IMovement, IHealth, IAttackable
     {
         ForceMove((Position - targetData.sourcePos).normalized, attack.knockback_amt);
         ChangeHealth(attack.damage);
-        
-        // if (effect_time > 0)
-        // {
-        //     if (slow_amt != 1)
-        //     {
-        //         //targ_move?.ChangeSpeed(slow_amt, effect_time, false);
-        //     }
-        //     if (total_dot_damage != 0)
-        //     {
-        //         float damage_per_tick = (float)total_dot_damage/total_dot_ticks;
-        //         float tick_rate = effect_time/total_dot_ticks;
-        //         // normalize tick rate if damage per tick is less than 1
-        //         if (Mathf.Abs(damage_per_tick) < 1)
-        //         {
-        //             float rescale = 1/damage_per_tick;
-        //             Debug.Log(rescale + ", dpt " + damage_per_tick);
-        //             damage_per_tick = 1;
-        //             tick_rate *= rescale;
-        //         }
-        //         //target.GetComponent<IHealth>()?.ChangeHealthTick((int)damage_per_tick, effect_time, tick_rate);
-        //     }
-        // }
+
+        foreach(StatusEffectSO effect in attack.StatusEffects)
+        {
+            StatusHandler.ApplyStatusEffect(effect.GetStatusEffect(this));
+        }
     }    
 
     #endregion

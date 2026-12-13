@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ee5fa15f93ffda418b89552d910cba2, type: 3}
+  m_Name: Fire
+  m_EditorClassIdentifier: Assembly-CSharp::StatusEffectSO
+  Components:
+  - rid: 1474353020539764816
+  VFX:
+  - VFXArea: 1
+    AreaObject: {fileID: 531661423089630175, guid: 7793282731280cd4fa2850ed235a82d9, type: 3}
+  - VFXArea: 2
+    AreaObject: {fileID: 8951153385361815444, guid: 2c71fea6700444f4799ec4279fc71b52, type: 3}
+  StatusEffectName: Fuego
+  references:
+    version: 2
+    RefIds:
+    - rid: 1474353020539764816
+      type: {class: MovementStatus, ns: , asm: Assembly-CSharp}
+      data:
+        SpeedIncrement: -1
+        Duration: 1

@@ -16,6 +16,7 @@ public abstract class AttackObject
     [SerializeField] public GameObject instance; // The outward-facing property to set the instance in code
     [SerializeField, HideInInspector] protected AttackBehaviorBase _instance; // the actual instance field which will be set if the instance is accepted
     [SerializeField] public TargetFaction targetFaction;
+    [Header("Hit Effects")]
     public AttackStats atk_stats;
     public abstract AttackTypeData TypeData {get;}
     // vfx

@@ -271,7 +271,7 @@ public class InventoryComponent
                 return _character.Anatomy.GetHand(false);
             default:
                 // Equipment is carried on the body, not in a hand.
-                return _character.Anatomy.GetBodyPart(CharacterBodyPart.Hitbox);
+                return _character.Anatomy.GetBodyPart(AnatomyPart.Hitbox);
         }
     }
 

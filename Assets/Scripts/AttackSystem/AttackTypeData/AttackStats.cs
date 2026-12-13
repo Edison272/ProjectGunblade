@@ -20,5 +20,6 @@ namespace AttackSystem{
         [SerializeField] [Range(0.01f, 10.0f)] public float slow_amt;
         [SerializeField] public int total_dot_damage;
         [SerializeField] public int total_dot_ticks;
+        public StatusEffectSO[] StatusEffects;
     }
 }

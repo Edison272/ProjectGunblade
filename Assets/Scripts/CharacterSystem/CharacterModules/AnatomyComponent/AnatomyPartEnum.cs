@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
-public enum CharacterBodyPart {
+public enum AnatomyPart {
      None = -1, 
      Hitbox, 
      TrueFront, 
@@ -12,6 +12,5 @@ public enum CharacterBodyPart {
     MainHand, 
     AltHand, 
     Head, 
-    FrontParticles, 
-    BackParticles,
+    Body,
     Count};

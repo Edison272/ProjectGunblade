@@ -965,36 +965,48 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Character
   base_data: {fileID: 0}
   <Anatomy>k__BackingField:
-    main_body: {fileID: 5274262720743981671}
-    vfx_body: {fileID: 993110202620078077}
-    front: {fileID: 2334733180464748044}
-    back: {fileID: 3025238683813426482}
-    body: {fileID: 1523821862320733360}
-    body_sprite: {fileID: 2089290969598026470}
-    body_outline: {fileID: 0}
-    main_hand: {fileID: 1463138407214899761}
-    alt_hand: {fileID: 2674087659750675294}
-    head: {fileID: 9112219210537336755}
-    true_front: {fileID: 1162040220609157847}
-    true_back: {fileID: 5620813780406317836}
+    BodyParts:
+    - VFXArea: 0
+      AreaObject: {fileID: 5274262720743981671}
+    - VFXArea: 1
+      AreaObject: {fileID: 4685102221845181890}
+    - VFXArea: 2
+      AreaObject: {fileID: 7645073196600072417}
+    - VFXArea: 3
+      AreaObject: {fileID: 1177422588198179305}
+    - VFXArea: 4
+      AreaObject: {fileID: 860935349640461518}
+    - VFXArea: 5
+      AreaObject: {fileID: 2404687794340656036}
+    - VFXArea: 6
+      AreaObject: {fileID: 6536393836656314754}
+    - VFXArea: 7
+      AreaObject: {fileID: 3071529160895409532}
+    - VFXArea: 8
+      AreaObject: {fileID: 1677138867833997821}
+    - VFXArea: 9
+      AreaObject: {fileID: 4383601548329785671}
     base_sprite_height: 0
     base_head_height: 0
     aim_angle: 0
   animator: {fileID: 6288781344798074604}
   <Movement>k__BackingField:
+    <BaseMass>k__BackingField: 0
+    <BaseSpeed>k__BackingField: 0
+    SlideTime: 0
+    <WeightScale>k__BackingField: 0
+    <SpeedScale>k__BackingField: 0
+    showRuntimeData: 0
     <MoveSpeed>k__BackingField: 0
     <MoveSpeedModifiers>k__BackingField: []
-    <SpeedScale>k__BackingField: 0
-    <WeightScale>k__BackingField: 0
   <Health>k__BackingField:
+    <BaseHealth>k__BackingField: 0
+    <BaseShield>k__BackingField: 0
     <CurrHealth>k__BackingField: 0
     <MaxHealth>k__BackingField: 0
     <shield>k__BackingField: 0
     health_ticks: []
   AimStrengthScale: 1
-  Inventory:
-    inventory: []
-    inventorySlots: []
   interactEvention_range: 1
   <FactionID>k__BackingField: -1
   isAIActive: 1
@@ -1008,6 +1020,7 @@ MonoBehaviour:
     TargetAimPos: {x: 0, y: 0}
     AimRecovery: 0
     TargetChar: {fileID: 0}
+    Aggression: 0
   HealthbarLocation: {fileID: 1951542759867551716}
   SelectionHighlights: {fileID: 2426772929200180185}
 --- !u!95 &6288781344798074604

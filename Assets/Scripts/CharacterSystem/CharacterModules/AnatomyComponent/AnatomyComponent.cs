@@ -21,19 +21,16 @@ using UnityEngine;
 [System.Serializable]
 public class AnatomyComponent
 {
-    [field: Header("Body Parts")]
-    public GameObject main_body;//basically the hitbox
-    public GameObject vfx_body; //the vfx body
-    public Transform front;
-    public Transform back;
-    public Transform body;
-    public Transform body_sprite;
-    public Transform body_outline;
-    public Transform main_hand; //always set to main hand object 
-    public Transform alt_hand; //always set to off hand object
-    public Transform head;
-    public Transform true_front;
-    public Transform true_back;
+    [Header("Body Parts")]
+    public AnatomyArea[] BodyParts = AnatomyArea.CreateDefaultBodyParts();
+    public Transform main_body => BodyParts[(int)AnatomyPart.Hitbox].AreaTransform;//basically the hitbox
+    public Transform front => BodyParts[(int)AnatomyPart.Front].AreaTransform;
+    public Transform back => BodyParts[(int)AnatomyPart.Back].AreaTransform;
+    public Transform body => BodyParts[(int)AnatomyPart.Body].AreaTransform;
+    public Transform body_sprite => BodyParts[(int)AnatomyPart.SpriteBody].AreaTransform;
+    public Transform main_hand => BodyParts[(int)AnatomyPart.MainHand].AreaTransform; //always set to main hand object 
+    public Transform alt_hand => BodyParts[(int)AnatomyPart.AltHand].AreaTransform; //always set to off hand object
+    public Transform head => BodyParts[(int)AnatomyPart.Head].AreaTransform;
 
     [field: Header("VFX")]
     public float base_sprite_height;
@@ -73,7 +70,7 @@ public class AnatomyComponent
         SpriteAnimator.SetBool("FaceFront", true);
         main_hand.SetSiblingIndex(4);
         front.SetSiblingIndex(3);
-        vfx_body.transform.SetSiblingIndex(2);
+        body.transform.SetSiblingIndex(2);
         back.SetSiblingIndex(1);
         alt_hand.SetSiblingIndex(0);
 
@@ -183,48 +180,15 @@ public class AnatomyComponent
     #endregion
 
     #region VFX Body
-    public virtual Transform GetBodyPart(CharacterBodyPart body_part_type) {
-        Transform body_part = main_body.transform;
-        switch(body_part_type)
-        {
-            case CharacterBodyPart.Hitbox:
-                body_part = main_body.transform;
-                break;
-            case CharacterBodyPart.TrueFront:
-                body_part = true_front;
-                break;
-            case CharacterBodyPart.TrueBack:
-                body_part = true_back;
-                break;
-            case CharacterBodyPart.Front:
-                body_part = front;
-                break;
-            case CharacterBodyPart.Back:
-                body_part = back;
-                break;
-            case CharacterBodyPart.SpriteBody:
-                body_part = body_sprite;
-                break;
-            case CharacterBodyPart.MainHand:
-                body_part = main_hand;
-                break;
-            case CharacterBodyPart.AltHand:
-                body_part = alt_hand;
-                break;
-            case CharacterBodyPart.Head:
-                body_part = head;
-                break;
-            case CharacterBodyPart.FrontParticles:
-                body_part = true_front;
-                break;
-            case CharacterBodyPart.BackParticles:
-                body_part = true_back;
-                break;
-        }
+    public virtual Transform GetBodyPart(AnatomyPart body_part_type) {
+        Transform body_part = main_body;
+        AnatomyArea area = BodyParts[(int)body_part_type];
+        if (area != null && area.AreaTransform != null)
+            body_part = area.AreaTransform;
         return body_part;
     }
 
-    public void PlaceOnBody(CharacterBodyPart body_part_type, Transform place_object)
+    public void PlaceOnBody(AnatomyPart body_part_type, Transform place_object)
     {
         Transform body_part = GetBodyPart(body_part_type);
         place_object.transform.SetParent(body_part, true);
@@ -235,12 +199,6 @@ public class AnatomyComponent
         //body_outline.GetComponent<SpriteRenderer>().sprite = body_sprite.GetComponent<SpriteRenderer>().sprite;
         float curr_sprite_height = body_sprite.GetComponent<SpriteRenderer>().bounds.size.y;
         head.transform.localPosition = new Vector3(0, base_head_height * curr_sprite_height/base_sprite_height, 0);
-    }
-
-    public void SetOutlineAlpha(float alpha)
-    {
-        Color o_c = body_outline.GetComponent<SpriteRenderer>().color;
-        body_outline.GetComponent<SpriteRenderer>().color = new Color(o_c.r, o_c.b, o_c.g, alpha);
     }
 
     public Transform GetHand(bool is_main)
